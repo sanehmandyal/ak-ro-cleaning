@@ -12,6 +12,7 @@ import Service from './models/Service.js';
 import Admin from './models/Admin.js';
 import WebsiteSettings from './models/WebsiteSettings.js';
 import Gallery from './models/Gallery.js';
+import SEOSettings from './models/SEOSettings.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -105,6 +106,10 @@ async function start() {
     await Gallery.updateMany(
       { $or: [{ 'afterImage.url': /1582213782179/ }, { 'afterImage.url': /1584467735871/ }] },
       { $set: { 'afterImage.url': '/images/ro-purifier-machine.jpg' } }
+    );
+    await SEOSettings.updateMany(
+      { canonicalUrl: /your-site\.vercel\.app/ },
+      { $set: { canonicalUrl: '' } }
     );
   } catch (_err) {
     /* ignore */

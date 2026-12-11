@@ -24,7 +24,9 @@ export default function Seo({ page, title, description, keywords, image, canonic
   const t = override?.title || title || name;
   const d = override?.description || description || '';
   const k = override?.keywords || keywords || '';
-  const url = override?.canonicalUrl || canonical || `${window.location.origin}${pathname}`;
+  const overrideCanonical =
+    override?.canonicalUrl && !override.canonicalUrl.includes('your-site.vercel.app') ? override.canonicalUrl : '';
+  const url = overrideCanonical || canonical || `${window.location.origin}${pathname}`;
   const ogTitle = override?.ogTitle || t;
   const ogDesc = override?.ogDescription || d;
   const ogImage = override?.ogImage || image || '';
