@@ -35,10 +35,9 @@ export const bookingRules = [
   body('preferredDate')
     .isISO8601().withMessage('Select a preferred date')
     .custom((v) => {
-      const d = new Date(v);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (d < today) throw new Error('Preferred date cannot be in the past');
+      const datePart = String(v).slice(0, 10);
+      const earliestValid = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      if (datePart < earliestValid) throw new Error('Preferred date cannot be in the past');
       return true;
     }),
   body('preferredTime').trim().notEmpty().withMessage('Select a preferred time').isLength({ max: 40 }),

@@ -22,7 +22,7 @@ import { post, errorMessage } from '../../services/api';
 import { Field, Spinner } from '../../components/ui';
 import { SocialLinks } from '../../components/Footer';
 import BookingForm from '../../components/BookingForm';
-import { telHref, whatsappHref } from '../../utils/format';
+import { telHref, whatsappHref, trackEvent } from '../../utils/format';
 
 export default function Contact() {
   const { settings } = useSite();
@@ -51,6 +51,7 @@ export default function Contact() {
         message: v.message,
       });
       toast.success(data?.message || 'Thank you! Your message has been sent successfully.');
+      trackEvent('contact_inquiry_submitted');
       reset();
     } catch (e) {
       toast.error(errorMessage(e));

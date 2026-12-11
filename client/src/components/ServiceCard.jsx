@@ -24,7 +24,7 @@ export default function ServiceCard({ service }) {
         </h3>
         <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{service.shortDescription}</p>
         <div className="mt-4 flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
-          <Link to="/booking" className="btn-primary btn-sm">
+          <Link to={`/booking?service=${service.slug}`} className="btn-primary btn-sm">
             Book Service
           </Link>
           <Link to={`/services/${service.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:gap-2">

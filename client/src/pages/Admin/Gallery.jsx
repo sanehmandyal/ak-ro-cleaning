@@ -7,7 +7,15 @@ import Img from '../../components/Img';
 import { PageHeader, Pagination, Modal, StatusBadge, ImageUploader, Toggle } from './shared';
 import { Spinner, EmptyState, ErrorState, Field } from '../../components/ui';
 
-const CATEGORY_SUGGESTIONS = ['Water Tank', 'RO Purifier', 'Bathroom', 'Kitchen', 'Glass', 'Sofa & Carpet', 'Home', 'Office'];
+const CATEGORY_SUGGESTIONS = [
+  'Water Tank Cleaning',
+  'RO Purifier Servicing',
+  'Bathroom Deep Cleaning',
+  'Kitchen Deep Cleaning',
+  'Glass & Window Cleaning',
+  'Commercial RO & Office',
+  'Team & Equipment',
+];
 
 function Slot({ label, value, onFile }) {
   const ref = useRef(null);

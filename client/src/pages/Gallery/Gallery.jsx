@@ -110,12 +110,16 @@ export default function Gallery() {
     if (lightboxIndex === null) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape') setLightboxIndex(null);
-      if (e.key === 'ArrowRight') nextLightbox();
-      if (e.key === 'ArrowLeft') prevLightbox();
+      if (e.key === 'ArrowRight' && singleItems.length > 0) {
+        setLightboxIndex((i) => (i === null ? null : (i + 1) % singleItems.length));
+      }
+      if (e.key === 'ArrowLeft' && singleItems.length > 0) {
+        setLightboxIndex((i) => (i === null ? null : (i - 1 + singleItems.length) % singleItems.length));
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, [lightboxIndex, singleItems.length]);
 
   const choose = (cat) => {
     setItems([]);
@@ -315,7 +319,7 @@ export default function Gallery() {
             ) : (
               <>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((g) => {
+                  {(beforeAfterItems.length > 0 && page === 1 && singleItems.length > 0 ? singleItems : items).map((g) => {
                     const isBeforeAfter = g.type === 'before-after';
                     const singleIdx = singleItems.findIndex((s) => s._id === g._id);
 

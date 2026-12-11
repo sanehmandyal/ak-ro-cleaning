@@ -30,6 +30,7 @@ const formLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHea
 const admin = [protect, authorize('superadmin', 'admin')];
 
 // ---------- Public ----------
+router.get('/health', (_req, res) => res.json({ success: true, status: 'ok', time: new Date().toISOString() }));
 router.get('/settings', settings.getSettings);
 router.get('/seo/:page', settings.getSeo);
 router.get('/services', services.listPublic);

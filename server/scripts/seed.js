@@ -344,7 +344,7 @@ const RO_GALLERY = [
       publicId: 'tank_before_1',
     },
     afterImage: {
-      url: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80',
+      url: 'https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?auto=format&fit=crop&w=1000&q=80',
       publicId: 'tank_after_1',
     },
     isPublished: true,
@@ -588,14 +588,16 @@ export async function seed(disconnectAfter = false) {
   const email = (process.env.ADMIN_EMAIL || 'admin@example.com').toLowerCase();
   const password = process.env.ADMIN_PASSWORD || 'ChangeThisPassword123#';
 
-  await Admin.deleteMany({});
-  await Admin.create({
-    name: process.env.ADMIN_NAME || 'Aqua Ak Enterprises Admin',
-    email,
-    password,
-    role: 'superadmin',
-  });
-  console.log(`Created & updated superadmin credentials: ${email}`);
+  if (disconnectAfter || process.env.FORCE_SEED === 'true' || (await Admin.countDocuments()) === 0) {
+    await Admin.deleteMany({});
+    await Admin.create({
+      name: process.env.ADMIN_NAME || 'Aqua Ak Enterprises Admin',
+      email,
+      password,
+      role: 'superadmin',
+    });
+    console.log(`Created & updated superadmin credentials: ${email}`);
+  }
 
   // Update or replace services
   await Service.deleteMany({});
@@ -624,8 +626,10 @@ export async function seed(disconnectAfter = false) {
   await FAQ.insertMany(RO_FAQS);
   console.log('Seeded RO FAQs.');
 
-  // Remove all fake testimonials
-  await Testimonial.deleteMany({});
+  // Only clear testimonials when explicitly running standalone seed or FORCE_SEED
+  if (disconnectAfter || process.env.FORCE_SEED === 'true') {
+    await Testimonial.deleteMany({});
+  }
 
   // Update or replace Gallery
   await Gallery.deleteMany({});
@@ -633,6 +637,7 @@ export async function seed(disconnectAfter = false) {
   console.log('Seeded RO and Water Tank gallery transformations.');
 
   // Update SEO settings for all pages
+  const baseUrl = (process.env.SITE_URL || 'https://www.aquaakenterprises.com').replace(/\/$/, '');
   for (const page of SEO_PAGES) {
     await SEOSettings.updateOne(
       { page },
@@ -641,7 +646,7 @@ export async function seed(disconnectAfter = false) {
           page,
           title: `${page.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} | Aqua Ak Enterprises`,
           description: `Certified RO Water Purifier Servicing, Internal Tank Sanitization, and Mechanized Water Tank Cleaning by Aqua Ak Enterprises in Jankipuram, Lucknow.`,
-          canonicalUrl: `https://your-site.vercel.app/${page === 'home' ? '' : page}`,
+          canonicalUrl: `${baseUrl}/${page === 'home' ? '' : page}`,
         },
       },
       { upsert: true }

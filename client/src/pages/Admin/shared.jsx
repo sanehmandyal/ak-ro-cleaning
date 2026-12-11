@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Trash2, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
-import { uploadImages, errorMessage } from '../../services/api';
+import { uploadImages } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { Spinner } from '../../components/ui';
 
@@ -90,6 +90,17 @@ function compressImageFile(file, maxWidth = 1200, quality = 0.82) {
   });
 }
 
+function dataUrlToFile(dataUrl, originalName = 'image.jpg') {
+  const [header, b64] = dataUrl.split(',');
+  const mime = header.match(/data:(.*?);/)?.[1] || 'image/jpeg';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  const ext = mime.split('/')[1] || 'jpg';
+  const base = originalName.replace(/\.[^.]+$/, '');
+  return new File([bytes], `${base}.${ext}`, { type: mime });
+}
+
 export function ImageUploader({ value, onChange, folder = 'misc', label = 'Image', aspect = 'aspect-video' }) {
   const toast = useToast();
   const input = useRef(null);
@@ -107,10 +118,18 @@ export function ImageUploader({ value, onChange, folder = 'misc', label = 'Image
     setPreview(URL.createObjectURL(file));
     setBusy(true);
     try {
-      const [img] = await uploadImages([file], folder);
+      let uploadTarget = file;
+      if (file.size > 400 * 1024 && file.type !== 'image/svg+xml' && file.type !== 'image/gif') {
+        const compressedUrl = await compressImageFile(file);
+        if (compressedUrl && compressedUrl.startsWith('data:')) {
+          const candidate = dataUrlToFile(compressedUrl, file.name);
+          if (candidate.size < file.size) uploadTarget = candidate;
+        }
+      }
+      const [img] = await uploadImages([uploadTarget], folder);
       onChange(img);
       toast.success('Image updated successfully');
-    } catch (_err) {
+    } catch {
       // High-performance client-side compression fallback:
       const compressed = await compressImageFile(file);
       if (compressed) {

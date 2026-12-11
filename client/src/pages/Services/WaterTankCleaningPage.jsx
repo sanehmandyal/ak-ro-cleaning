@@ -267,7 +267,7 @@ export default function WaterTankCleaningPage() {
             <div className="mt-6 overflow-hidden rounded-2xl shadow-card">
               <BeforeAfter
                 before="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1000&q=80"
-                after="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80"
+                after="https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?auto=format&fit=crop&w=1000&q=80"
                 title="Overhead Water Tank Transformation"
               />
             </div>
@@ -335,7 +335,7 @@ export default function WaterTankCleaningPage() {
               <h3 className="mt-2 text-xl font-extrabold text-navy-900">Book Water Tank Cleaning</h3>
               <p className="mt-1 text-xs text-slate-500">Fixed upfront rate. No advance payment required.</p>
             </div>
-            <BookingForm compact />
+            <BookingForm compact defaultServiceSlug="water-tank-cleaning" />
           </div>
 
           <div className="mt-6 card p-5 bg-gradient-to-br from-slate-50 to-white text-center">

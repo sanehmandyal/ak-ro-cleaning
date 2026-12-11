@@ -5,6 +5,7 @@ import { get, errorMessage } from '../services/api';
 export default function useFetch(url, params, key = '') {
   const [state, setState] = useState({ data: null, extra: null, loading: true, error: null });
   const [tick, setTick] = useState(0);
+  const paramKey = key || JSON.stringify(params || {});
 
   useEffect(() => {
     let active = true;
@@ -16,7 +17,7 @@ export default function useFetch(url, params, key = '') {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url, key, tick]);
+  }, [url, paramKey, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { ...state, reload };

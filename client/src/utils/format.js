@@ -41,3 +41,9 @@ export function srcSet(url, widths = [400, 800, 1200]) {
   if (!url || !url.includes('/image/upload/')) return undefined;
   return widths.map((w) => `${optimizeImage(url, w)} ${w}w`).join(', ');
 }
+
+export function trackEvent(event, params = {}) {
+  if (typeof window === 'undefined') return;
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event, ...params });
+}

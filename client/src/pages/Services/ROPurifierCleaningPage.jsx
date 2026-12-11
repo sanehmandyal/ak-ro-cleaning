@@ -332,7 +332,7 @@ export default function ROPurifierCleaningPage() {
               <h3 className="mt-2 text-xl font-extrabold text-navy-900">Book RO Purifier Service</h3>
               <p className="mt-1 text-xs text-slate-500">Fast doorstep service. Transparent on-site assessment.</p>
             </div>
-            <BookingForm compact />
+            <BookingForm compact defaultServiceSlug="ro-water-purifier-cleaning-and-maintenance" />
           </div>
 
           <div className="mt-6 card p-5 bg-gradient-to-br from-slate-50 to-white text-center">

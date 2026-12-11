@@ -29,7 +29,12 @@ export default function Content() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    get('/settings').then((r) => setForm(r.data)).catch((e) => setError(errorMessage(e)));
+    get('/settings')
+      .then((r) => {
+        if (r.isFallback) setError('Cannot reach the server. Check your connection and try again.');
+        else setForm(r.data);
+      })
+      .catch((e) => setError(errorMessage(e)));
   }, []);
 
   if (error) return <ErrorState message={error} />;

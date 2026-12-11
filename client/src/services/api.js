@@ -1,10 +1,11 @@
 import axios from 'axios';
+import { resolvePublicFallback } from '../data/fallbackData';
 
 const rawApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
 const API_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 export const TOKEN_KEY = 'ro_admin_token';
 
-const api = axios.create({ baseURL: API_URL, timeout: 30000 });
+const api = axios.create({ baseURL: API_URL, timeout: 60000 });
 
 api.interceptors.request.use((config) => {
   try {
@@ -43,10 +44,52 @@ export function errorMessage(error, fallback = 'Something went wrong. Please try
 // unwrap { success, data, ...extra } into { data, ...extra }
 const unwrap = (res) => res.data;
 
-export const get = (url, params) => api.get(url, { params }).then(unwrap);
-export const post = (url, body) => api.post(url, body).then(unwrap);
-export const put = (url, body) => api.put(url, body).then(unwrap);
-export const del = (url, params) => api.delete(url, { params }).then(unwrap);
+const PUBLIC_CACHE_TTL_MS = 15000;
+const getCache = new Map();
+
+function clearPublicCache() {
+  getCache.clear();
+}
+
+export const get = (url, params) => {
+  const isPrivate = url.startsWith('/admin') || url.startsWith('/auth');
+  if (isPrivate) return api.get(url, { params }).then(unwrap);
+
+  const cacheKey = `${url}?${JSON.stringify(params || {})}`;
+  const cached = getCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.promise;
+  }
+
+  const promise = api
+    .get(url, { params })
+    .then(unwrap)
+    .catch((err) => {
+      getCache.delete(cacheKey);
+      const isNetworkOrServerDown = !err?.response || err.response.status >= 500;
+      if (isNetworkOrServerDown) {
+        const fallback = resolvePublicFallback(url, params);
+        if (fallback) return fallback;
+      }
+      throw err;
+    });
+
+  getCache.set(cacheKey, { promise, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS });
+  return promise;
+};
+
+export const post = (url, body) => {
+  if (url.startsWith('/admin')) clearPublicCache();
+  return api.post(url, body).then(unwrap);
+};
+export const put = (url, body) => {
+  if (url.startsWith('/admin')) clearPublicCache();
+  return api.put(url, body).then(unwrap);
+};
+export const del = (url, params) => {
+  if (url.startsWith('/admin')) clearPublicCache();
+  return api.delete(url, { params }).then(unwrap);
+};
 
 export async function uploadImages(files, folder = 'misc') {
   const form = new FormData();

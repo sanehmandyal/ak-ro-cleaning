@@ -76,7 +76,7 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 py-5">
+      <div className="border-t border-white/10 py-5 pb-20 sm:pb-6 lg:pb-5">
         <div className="container-x flex flex-col items-center justify-between gap-3 text-center text-xs text-slate-400 sm:flex-row sm:text-left">
           <span>{settings?.footer?.copyright || `© ${year} ${name}. All rights reserved.`}</span>
           <div className="flex items-center gap-4">

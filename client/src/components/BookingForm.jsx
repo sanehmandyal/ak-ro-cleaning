@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { CheckCircle2, Send } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Send } from 'lucide-react';
 import { get, post, errorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { Field, Spinner } from './ui';
-import { todayISO } from '../utils/format';
+import { todayISO, trackEvent } from '../utils/format';
 
 export const TIME_SLOTS = [
   '9:00 AM - 11:00 AM',
@@ -14,9 +14,10 @@ export const TIME_SLOTS = [
   '5:00 PM - 7:00 PM',
 ];
 
-export default function BookingForm({ defaultServiceId = '', compact = false }) {
+export default function BookingForm({ defaultServiceId = '', defaultServiceSlug = '', compact = false }) {
   const toast = useToast();
   const [services, setServices] = useState([]);
+  const [usingFallback, setUsingFallback] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [done, setDone] = useState(null);
   const {
@@ -30,7 +31,11 @@ export default function BookingForm({ defaultServiceId = '', compact = false }) 
   useEffect(() => {
     let active = true;
     get('/services')
-      .then((r) => active && setServices(r.data))
+      .then((r) => {
+        if (!active) return;
+        setServices(r.data);
+        setUsingFallback(Boolean(r.isFallback));
+      })
       .catch(() => active && setLoadError(true));
     return () => {
       active = false;
@@ -38,23 +43,45 @@ export default function BookingForm({ defaultServiceId = '', compact = false }) 
   }, []);
 
   useEffect(() => {
-    if (defaultServiceId && services.length) setValue('service', defaultServiceId);
-  }, [defaultServiceId, services, setValue]);
+    if (!services.length) return;
+    if (defaultServiceId) {
+      setValue('service', defaultServiceId);
+    } else if (defaultServiceSlug) {
+      const match = services.find((s) => s.slug === defaultServiceSlug);
+      if (match) setValue('service', match._id);
+    }
+  }, [defaultServiceId, defaultServiceSlug, services, setValue]);
 
   const onSubmit = async (values) => {
     if (values.website) return; // honeypot
     try {
+      let serviceId = values.service;
+      if (usingFallback || !/^[0-9a-fA-F]{24}$/.test(serviceId)) {
+        const fresh = await get('/services');
+        if (fresh?.isFallback || !fresh?.data?.length) {
+          toast.error('Server is currently unreachable. Please call or WhatsApp 9219254461 to confirm your booking.');
+          return;
+        }
+        const selected = services.find((s) => s._id === serviceId);
+        const liveMatch =
+          fresh.data.find((s) => s.slug === (selected?.slug || serviceId)) ||
+          fresh.data.find((s) => s.title === selected?.title) ||
+          fresh.data[0];
+        serviceId = liveMatch._id;
+      }
+
       const { data } = await post('/bookings', {
         name: values.name,
         phone: values.phone,
         email: values.email,
-        service: values.service,
+        service: serviceId,
         address: values.address,
         preferredDate: values.preferredDate,
         preferredTime: values.preferredTime,
         message: values.message,
       });
       setDone(data.reference);
+      trackEvent('booking_submitted', { service_id: serviceId, booking_reference: data.reference });
       reset();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -126,18 +153,21 @@ export default function BookingForm({ defaultServiceId = '', compact = false }) 
           />
         </Field>
         <Field label="Service" required error={errors.service?.message} htmlFor="b-service">
-          <select
-            id="b-service"
-            className={`input ${errors.service ? 'input-error' : ''}`}
-            {...register('service', { required: 'Please select a service' })}
-          >
-            <option value="">{loadError ? 'Could not load services' : 'Select a service'}</option>
-            {services.map((s) => (
-              <option key={s._id} value={s._id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="b-service"
+              className={`input appearance-none pr-10 truncate ${errors.service ? 'input-error' : ''}`}
+              {...register('service', { required: 'Please select a service' })}
+            >
+              <option value="">{loadError ? 'Could not load services' : 'Select a service'}</option>
+              {services.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          </div>
         </Field>
       </div>
 
@@ -168,16 +198,19 @@ export default function BookingForm({ defaultServiceId = '', compact = false }) 
           />
         </Field>
         <Field label="Preferred time" required error={errors.preferredTime?.message} htmlFor="b-time">
-          <select
-            id="b-time"
-            className={`input ${errors.preferredTime ? 'input-error' : ''}`}
-            {...register('preferredTime', { required: 'Select a preferred time' })}
-          >
-            <option value="">Select a time slot</option>
-            {TIME_SLOTS.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="b-time"
+              className={`input appearance-none pr-10 ${errors.preferredTime ? 'input-error' : ''}`}
+              {...register('preferredTime', { required: 'Select a preferred time' })}
+            >
+              <option value="">Select a time slot</option>
+              {TIME_SLOTS.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          </div>
         </Field>
       </div>
 

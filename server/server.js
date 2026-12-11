@@ -10,24 +10,39 @@ import { notFound, errorHandler } from './middleware/error.js';
 import { seed } from './scripts/seed.js';
 import Service from './models/Service.js';
 import Admin from './models/Admin.js';
-import Testimonial from './models/Testimonial.js';
 import WebsiteSettings from './models/WebsiteSettings.js';
 import Gallery from './models/Gallery.js';
 
 const app = express();
 app.set('trust proxy', 1);
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://www.aquaakenterprises.com',
+  'https://aquaakenterprises.com',
+  'https://ak-ro-cleaning.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:4173',
+];
+
+const envOrigins = [process.env.CLIENT_URL, process.env.SITE_URL]
+  .filter(Boolean)
+  .flatMap((v) => v.split(','))
   .map((s) => s.trim().replace(/\/$/, ''))
   .filter(Boolean);
+
+const allowedOrigins = new Set([...DEFAULT_ALLOWED_ORIGINS, ...envOrigins]);
+const vercelPreviewPattern = /^https:\/\/ak-ro-cleaning(?:-[a-z0-9-]+)?\.vercel\.app$/;
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
     origin(origin, cb) {
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-      return cb(new Error(`Origin ${origin} not allowed by CORS`));
+      if (!origin) return cb(null, true);
+      const normalized = origin.trim().replace(/\/$/, '');
+      if (allowedOrigins.has(normalized) || vercelPreviewPattern.test(normalized)) {
+        return cb(null, true);
+      }
+      return cb(null, false);
     },
     credentials: true,
   })
@@ -36,6 +51,9 @@ app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ limit: '25mb', extended: true }));
 app.use('/images', express.static(path.resolve('public/images')));
 
+app.get('/', (_req, res) =>
+  res.json({ success: true, name: 'Aqua Ak Enterprises API', status: 'ok', time: new Date().toISOString() })
+);
 app.get('/health', (_req, res) => res.json({ success: true, status: 'ok', time: new Date().toISOString() }));
 app.use('/api', routes);
 app.use(routes);
@@ -53,36 +71,26 @@ async function start() {
     const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
     const adminPass = process.env.ADMIN_PASSWORD || '';
     if (adminEmail && adminPass) {
-      let admin = await Admin.findOne({ email: adminEmail });
-      if (!admin) {
-        admin = await Admin.findOne();
-        if (admin) {
-          admin.email = adminEmail;
-          admin.password = adminPass;
-          admin.name = process.env.ADMIN_NAME || 'Aqua Ak Enterprises Admin';
-          await admin.save();
-          console.log(`Updated admin account to ${adminEmail}`);
-        } else {
-          await Admin.create({
-            name: process.env.ADMIN_NAME || 'Aqua Ak Enterprises Admin',
-            email: adminEmail,
-            password: adminPass,
-            role: 'superadmin',
-          });
-          console.log(`Created admin account ${adminEmail}`);
-        }
+      const existingCount = await Admin.countDocuments();
+      if (existingCount === 0) {
+        await Admin.create({
+          name: process.env.ADMIN_NAME || 'Aqua Ak Enterprises Admin',
+          email: adminEmail,
+          password: adminPass,
+          role: 'superadmin',
+        });
+        console.log(`Created admin account ${adminEmail}`);
       } else if (process.env.SYNC_ADMIN_PASSWORD === 'true') {
-        admin.password = adminPass;
-        await admin.save();
+        const admin = await Admin.findOne({ email: adminEmail });
+        if (admin) {
+          admin.password = adminPass;
+          await admin.save();
+          console.log(`Synced password for admin ${adminEmail}`);
+        }
       }
     }
   } catch (err) {
     console.warn('Admin sync notice:', err.message);
-  }
-  try {
-    await Testimonial.deleteMany({});
-  } catch (_err) {
-    /* ignore */
   }
 
   try {

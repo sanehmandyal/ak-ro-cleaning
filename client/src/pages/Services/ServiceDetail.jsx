@@ -28,6 +28,7 @@ export default function ServiceDetail() {
   }
   if (error?.includes('not found') || error === 'Service not found') return <NotFound />;
   if (error) return <div className="container-x py-20"><ErrorState message={error} onRetry={reload} /></div>;
+  if (!s) return <NotFound />;
 
   const jsonLd = [
     {

@@ -5,7 +5,19 @@ import { useToast } from '../../context/ToastContext';
 import { PageHeader, Card, ImageUploader } from './shared';
 import { Field, Spinner, ErrorState, FullPageLoader } from '../../components/ui';
 
-const LABELS = { home: 'Home', about: 'About', services: 'Services list', gallery: 'Gallery', contact: 'Contact', booking: 'Booking' };
+const LABELS = {
+  home: 'Home',
+  about: 'About',
+  services: 'Services list',
+  'water-tank-cleaning': 'Water Tank Cleaning',
+  'ro-water-purifier-cleaning': 'RO Purifier Cleaning',
+  'bathroom-kitchen-cleaning': 'Bathroom & Kitchen Cleaning',
+  'glass-window-cleaning': 'Glass & Window Cleaning',
+  gallery: 'Gallery',
+  contact: 'Contact',
+  booking: 'Booking',
+  locations: 'Locations',
+};
 
 function SeoCard({ doc }) {
   const toast = useToast();

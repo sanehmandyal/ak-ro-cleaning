@@ -9,9 +9,9 @@ export const createPublic = asyncHandler(async (req, res) => {
 
   const date = new Date(preferredDate);
   const startOfDay = new Date(date);
-  startOfDay.setHours(0, 0, 0, 0);
+  startOfDay.setUTCHours(0, 0, 0, 0);
   const endOfDay = new Date(startOfDay);
-  endOfDay.setDate(endOfDay.getDate() + 1);
+  endOfDay.setUTCDate(endOfDay.getUTCDate() + 1);
 
   // Prevent duplicate submissions: same phone + service + day that is still open
   const duplicate = await Booking.findOne({

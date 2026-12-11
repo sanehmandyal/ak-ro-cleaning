@@ -1,26 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { get } from '../services/api';
+import { DEFAULT_SETTINGS } from '../data/fallbackData';
 
 const SiteContext = createContext(null);
-
-const DEFAULT_SETTINGS = {
-  businessName: 'Aqua Ak Enterprises',
-  tagline: 'Pure Drinking Water. Certified Tank Sanitization. Healthy Families.',
-  contact: {
-    phone: '9219254461',
-    whatsapp: '9219254461',
-    email: 'contact@aquaakenterprises.com',
-    address: 'Aqua Ak Enterprises, Jankipuram',
-    city: 'Lucknow',
-    state: 'Uttar Pradesh',
-    postalCode: '226021',
-    mapEmbedUrl: 'https://www.google.com/maps?q=Jankipuram%2C+Lucknow&output=embed',
-  },
-  businessHours: [
-    { day: 'Monday – Saturday', hours: '8:00 AM – 8:00 PM' },
-    { day: 'Sunday', hours: '9:00 AM – 6:00 PM' },
-  ],
-};
 
 export function SiteProvider({ children }) {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -32,7 +14,7 @@ export function SiteProvider({ children }) {
     setError(false);
     try {
       const res = await get('/settings');
-      setSettings(res.data);
+      if (res?.data) setSettings(res.data);
     } catch {
       setError(true);
     } finally {

@@ -102,7 +102,16 @@ export function ServiceForm() {
     if (isNew) return undefined;
     let active = true;
     get(`/admin/services/${id}`)
-      .then((r) => active && setForm({ ...EMPTY, ...r.data, price: { ...EMPTY.price, ...r.data.price }, seo: { ...EMPTY.seo, ...r.data.seo } }))
+      .then((r) =>
+        active &&
+        setForm({
+          ...EMPTY,
+          ...r.data,
+          image: { ...EMPTY.image, ...r.data.image },
+          price: { ...EMPTY.price, ...r.data.price },
+          seo: { ...EMPTY.seo, ...r.data.seo },
+        })
+      )
       .catch((e) => { toast.error(errorMessage(e)); navigate('/admin/services'); })
       .finally(() => active && setLoading(false));
     return () => { active = false; };
